@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Menu - Cafe Management</title>
+    <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+    <div class="navbar">
+        <span><strong>Cafe Management System</strong></span>
+        <div class="nav-links">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'menu' %}">Food Menu</a>
+            <a href="{% url 'place_order' %}">Place Order</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}error-box{% else %}success-box{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Add Food Item Card -->
+        <div class="card card-wide">
+            <h2>Add New Food Item</h2>
+            <p class="subtitle">Enter food details below to save it into MySQL.</p>
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="name">Food Name</label>
+                        <input type="text" id="name" name="name" placeholder="e.g. Cold Coffee" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" name="category" required>
+                            <option value="">-- Select Category --</option>
+                            <option value="Coffee">Coffee</option>
+                            <option value="Tea">Tea</option>
+                            <option value="Snacks">Snacks</option>
+                            <option value="Fast Food">Fast Food</option>
+                            <option value="Dessert">Dessert</option>
+                            <option value="Beverages">Beverages</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="price">Price (₹)</label>
+                        <input type="number" id="price" name="price" step="0.01" min="0" placeholder="e.g. 120.00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="image">Food Image</label>
+                        <input type="file" id="image" name="image" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" placeholder="Short description of the item (optional)"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-auto">Add Food Item</button>
+            </form>
+        </div>
+
+        <!-- Food Menu Table Card -->
+        <div class="card card-wide">
+            <div class="table-header">
+                <div>
+                    <h2>Food Menu</h2>
+                    <p class="subtitle" style="margin-bottom: 0;">All food items stored in your cafe database.</p>
+                </div>
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="search-input"
+                    placeholder="Search food or category..."
+                    onkeyup="filterMenu()"
+                >
+            </div>
+
+            <div class="table-responsive">
+                <table class="menu-table" id="menuTable">
+                    <thead>
+                        <tr>
+                            <th>Food ID</th>
+                            <th>Image</th>
+                            <th>Food Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Description</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in food_items %}
+                            <tr>
+                                <td>#{{ item.food_id }}</td>
+                                <td>
+                                    {% if item.image %}
+                                        <img src="{{ item.image.url }}" alt="{{ item.name }}" class="food-thumb">
+                                    {% else %}
+                                        <span class="no-image">No Img</span>
+                                    {% endif %}
+                                </td>
+                                <td><strong>{{ item.name }}</strong></td>
+                                <td><span class="badge">{{ item.category }}</span></td>
+                                <td>₹{{ item.price }}</td>
+                                <td>{{ item.description|default:"-" }}</td>
+                                <td>
+                                    <form
+                                        method="POST"
+                                        action="{% url 'delete_food' item.food_id %}"
+                                        onsubmit="return confirmDelete('{{ item.name|escapejs }}');"
+                                    >
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="empty-text">No food items added yet. Use the form above to add one!</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function confirmDelete(foodName) {
+            return confirm('Are you sure you want to delete "' + foodName + '"?');
+        }
+
+        function filterMenu() {
+            const searchValue = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#menuTable tbody tr');
+
+            rows.forEach(function (row) {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>

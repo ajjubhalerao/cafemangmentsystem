@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Place Order - Cafe Management</title>
+    <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+    <div class="navbar">
+        <span><strong>Cafe Management System</strong></span>
+        <div class="nav-links">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'menu' %}">Food Menu</a>
+            <a href="{% url 'place_order' %}">Place Order</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}error-box{% else %}success-box{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Place Order Card -->
+        <div class="card card-wide">
+            <h2>Place Customer Order</h2>
+            <p class="subtitle">Enter the customer name and select item quantities. The total bill updates automatically.</p>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="form-group" style="max-width: 360px;">
+                    <label for="customer_name">Customer Name</label>
+                    <input type="text" id="customer_name" name="customer_name" placeholder="e.g. Rahul Sharma" required>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="menu-table">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Food Name</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in food_items %}
+                                <tr>
+                                    <td>
+                                        {% if item.image %}
+                                            <img src="{{ item.image.url }}" alt="{{ item.name }}" class="food-thumb">
+                                        {% else %}
+                                            <span class="no-image">No Img</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ item.name }}</strong></td>
+                                    <td><span class="badge">{{ item.category }}</span></td>
+                                    <td>₹{{ item.price }}</td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            name="qty_{{ item.food_id }}"
+                                            class="qty-input"
+                                            value="0"
+                                            min="0"
+                                            data-price="{{ item.price }}"
+                                            oninput="calculateBill()"
+                                        >
+                                    </td>
+                                    <td>
+                                        <strong class="item-subtotal">₹0.00</strong>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="empty-text">No food items in menu. Please add items in Food Menu first.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bill-summary">
+                    <div class="total-amount-box">
+                        Total Bill: ₹<span id="grandTotal">0.00</span>
+                    </div>
+                    <button type="submit" class="btn btn-auto">Place Order & Save Bill</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Saved Orders Table Card -->
+        <div class="card card-wide">
+            <h2>Saved Customer Orders</h2>
+            <p class="subtitle">Recent orders stored in your MySQL database.</p>
+
+            <div class="table-responsive">
+                <table class="menu-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Items Ordered</th>
+                            <th>Total Bill</th>
+                            <th>Order Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td>#{{ order.order_id }}</td>
+                                <td><strong>{{ order.customer_name }}</strong></td>
+                                <td>
+                                    <ul class="order-items-list">
+                                        {% for item in order.items.all %}
+                                            <li>{{ item.food_name }} × {{ item.quantity }} (₹{{ item.subtotal }})</li>
+                                        {% endfor %}
+                                    </ul>
+                                </td>
+                                <td><strong>₹{{ order.total_amount }}</strong></td>
+                                <td>{{ order.created_at|date:"d M Y, h:i A" }}</td>
+                                <td>
+                                    <a href="{% url 'bill' order.order_id %}" class="btn btn-auto btn-sm">Print Bill</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="empty-text">No customer orders saved yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateBill() {
+            let grandTotal = 0;
+            const qtyInputs = document.querySelectorAll('.qty-input');
+
+            qtyInputs.forEach(function (input) {
+                const price = parseFloat(input.getAttribute('data-price')) || 0;
+                const qty = parseInt(input.value) || 0;
+                const subtotal = qty > 0 ? price * qty : 0;
+
+                const row = input.closest('tr');
+                const subtotalCell = row.querySelector('.item-subtotal');
+                subtotalCell.textContent = '₹' + subtotal.toFixed(2);
+
+                grandTotal += subtotal;
+            });
+
+            document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bill #{{ order.order_id }} - Cafe Management</title>
+    <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+    <div class="navbar no-print">
+        <span><strong>Cafe Management System</strong></span>
+        <div class="nav-links">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'menu' %}">Food Menu</a>
+            <a href="{% url 'place_order' %}">Place Order</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="{% if message.tags == 'error' %}error-box{% else %}success-box{% endif %} no-print">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="bill-card">
+            <div class="bill-header">
+                <h1>Cafe Management System</h1>
+                <p class="subtitle" style="margin-bottom: 0;">Customer Order Receipt</p>
+            </div>
+
+            <div class="bill-meta">
+                <div><strong>Bill No:</strong> #{{ order.order_id }}</div>
+                <div><strong>Date:</strong> {{ order.created_at|date:"d M Y, h:i A" }}</div>
+                <div><strong>Customer:</strong> {{ order.customer_name }}</div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="menu-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items.all %}
+                            <tr>
+                                <td><strong>{{ item.food_name }}</strong></td>
+                                <td>₹{{ item.price }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>₹{{ item.subtotal }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bill-total-row">
+                <span>Grand Total</span>
+                <span>₹{{ order.total_amount }}</span>
+            </div>
+
+            <p class="bill-footer">Thank you for visiting! Please come again.</p>
+
+            <div class="bill-actions no-print">
+                <button type="button" class="btn btn-auto" onclick="window.print()">Print Bill</button>
+                <a href="{% url 'place_order' %}" class="btn btn-auto btn-secondary">Back to Orders</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

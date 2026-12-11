@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Cafe Management</title>
+    <link rel="stylesheet" href="{% static 'cafe/style.css' %}">
+</head>
+<body>
+    <div class="navbar">
+        <span><strong>Cafe Management System</strong></span>
+        <div class="nav-links">
+            <a href="{% url 'dashboard' %}">Dashboard</a>
+            <a href="{% url 'menu' %}">Food Menu</a>
+            <a href="{% url 'place_order' %}">Place Order</a>
+            <a href="{% url 'logout' %}">Logout</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card card-wide">
+            <h1>Welcome, {{ request.user.username }}!</h1>
+            <p class="subtitle">Overview of your cafe menu, orders, and total sales.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <a href="{% url 'menu' %}" class="btn btn-auto">Manage Food Menu</a>
+                <a href="{% url 'place_order' %}" class="btn btn-auto">Place Customer Order</a>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Food Items</div>
+                <div class="stat-number">{{ total_items }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-number">{{ total_orders }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-number">₹{{ total_revenue }}</div>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="card card-wide">
+            <h2>Recent Orders</h2>
+            <p class="subtitle">Latest 5 customer orders saved in MySQL.</p>
+
+            <div class="table-responsive">
+                <table class="menu-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer Name</th>
+                            <th>Items Ordered</th>
+                            <th>Total Bill</th>
+                            <th>Order Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                            <tr>
+                                <td>#{{ order.order_id }}</td>
+                                <td><strong>{{ order.customer_name }}</strong></td>
+                                <td>
+                                    <ul class="order-items-list">
+                                        {% for item in order.items.all %}
+                                            <li>{{ item.food_name }} × {{ item.quantity }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </td>
+                                <td><strong>₹{{ order.total_amount }}</strong></td>
+                                <td>{{ order.created_at|date:"d M Y, h:i A" }}</td>
+                                <td>
+                                    <a href="{% url 'bill' order.order_id %}" class="btn btn-auto btn-sm">Print Bill</a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="empty-text">No orders placed yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
